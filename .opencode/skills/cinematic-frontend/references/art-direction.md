@@ -1,0 +1,2 @@
+# Dirección artística
+Define jerarquía, proporciones, espacio negativo, iluminación y ritmo antes de animar. Usa tokens CSS para paleta y tipos; títulos monumentales legibles sin recorte accidental. Referencias: identifica qué principio aporta cada imagen; no reproduzcas marcas. Evita tarjetas genéricas, exceso de neón, gradientes arbitrarios y decoración que compita con contenido. Compara capturas a viewport equivalente. No elijas nombre ni fuente definitiva sin aprobación.

@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),fs=require('fs'),Module=require('module');const root=require('node:path').resolve(__dirname,'..'),babel=require(root+'/node_modules/next/dist/compiled/babel/core');const old=Module._extensions['.js'];Module._extensions['.js']=function(m,f){if(f.startsWith(root+'/src/')){const code=babel.transformSync(fs.readFileSync(f,'utf8'),{filename:f,plugins:[require(root+'/node_modules/next/dist/compiled/babel/plugin-transform-modules-commonjs')],configFile:false,babelrc:false}).code;return m._compile(code,f);}return old(m,f);};const {GET}=require(root+'/src/app/api/movies/route.js');const {previewMovies}=require(root+'/src/catalog/preview.js');let count=0;const req=async(q)=>{const r=await GET(new Request('http://localhost/api/movies?'+q));return [r.status,await r.json()]};const ok=(label)=>{count++;console.log('OK:',label)};
+(async()=>{
+ delete process.env.TMDB_READ_TOKEN;delete process.env.TMDB_API_KEY;
+ let [status,data]=await req('mode=gallery');assert.equal(status,200);assert.equal(data.source,'preview');assert.equal(data.results.length,9);ok('galería provisional con nueve películas');
+ [status,data]=await req('mode=search&q=Batman');assert.equal(data.results.length,1);assert.equal(data.results[0].id,414906);ok('búsqueda por título');
+ [status,data]=await req('mode=search&q=Black%20Swan');assert.equal(data.results[0].id,44214);ok('búsqueda por título original');
+ [status,data]=await req('mode=discover&genre=27&year=1980');assert.deepEqual(data.results.map(x=>x.id),[694]);ok('filtros género/año');
+ [status,data]=await req('mode=discover&rating=8');assert.equal(data.results.length,0);ok('sin valoraciones inventadas en vista previa');
+ [status,data]=await req('mode=detail&id=157336');assert.equal(data.movie.id,157336);assert.ok(data.movie.cast.length);assert.ok(data.movie.director);assert.ok(data.movie.recommendations.length);ok('detalle y recomendaciones');
+ [status,data]=await req('mode=random');assert.equal(data.results.length,1);assert.ok(previewMovies.some(x=>x.id===data.results[0].id));ok('película aleatoria');
+ [status,data]=await req('mode=upcoming');assert.equal(data.results.length,0);ok('no inventa estrenos');
+ [status,data]=await req('mode=genres');assert.ok(data.genres.length>10);ok('géneros');
+ [status,data]=await req('mode=detail&id=abc');assert.equal(status,400);ok('validación de ID');
+ [status,data]=await req('mode=invalid');assert.equal(status,400);ok('validación de modo');
+ [status,data]=await req('mode=detail&id=9999999');assert.equal(status,404);ok('detalle inexistente');
+ const original=global.fetch;process.env.TMDB_READ_TOKEN='TOKEN_PRUEBA_NO_REAL';let calls=[];const m={id:1,title:'Película de prueba',release_date:'2024-01-01',genre_ids:[18],vote_average:8.1,vote_count:90,poster_path:'/example.jpg',adult:false};
+ global.fetch=async(url,opt)=>{assert.equal(opt.headers.Authorization,'Bearer TOKEN_PRUEBA_NO_REAL');const u=new URL(url);calls.push(u);assert.equal(u.hostname,'api.themoviedb.org');if(u.pathname.endsWith('/genre/movie/list'))return Response.json({genres:[{id:18,name:'Drama'}]});if(u.pathname.endsWith('/movie/1'))return Response.json({...m,runtime:120,credits:{crew:[{job:'Director',name:'Directora de prueba'}],cast:[{name:'Actor de prueba',character:'Personaje'}]},videos:{results:[{site:'YouTube',type:'Trailer',key:'abcdefghijk',official:true}]},recommendations:{results:[{...m,id:2}]}});if(/\/movie\/\d+$/.test(u.pathname))return Response.json({...m,id:Number(u.pathname.split('/').pop())});return Response.json({page:1,total_pages:2,results:[m,{...m,id:4,adult:true},{...m,id:5,vote_average:5}]});};
+ [status,data]=await req('mode=discover&genre=18&year=2024&rating=8');assert.equal(data.source,'tmdb');assert.equal(data.results.length,1);assert.equal(calls.at(-1).searchParams.get('with_genres'),'18');assert.equal(calls.at(-1).searchParams.get('vote_average.gte'),'8');assert.ok(!JSON.stringify(data).includes('TOKEN_PRUEBA'));ok('TMDB simulado: filtros, contenido adulto y secreto en servidor');
+ [status,data]=await req('mode=detail&id=1');assert.equal(data.movie.director,'Directora de prueba');assert.equal(data.movie.videos[0].key,'abcdefghijk');assert.equal(data.movie.recommendations.length,1);ok('TMDB simulado: créditos, tráiler y recomendaciones');
+ [status,data]=await req('mode=gallery');assert.equal(data.results.length,9);ok('TMDB simulado: selección de galería');
+ [status,data]=await req('mode=search&q=Batman');assert.ok(calls.at(-1).pathname.endsWith('/search/movie'));ok('TMDB simulado: búsqueda');
+ [status,data]=await req('mode=upcoming');assert.ok(calls.at(-1).pathname.endsWith('/movie/upcoming'));ok('TMDB simulado: estrenos');
+ global.fetch=async()=>new Response('{}',{status:401});[status,data]=await req('mode=popular');assert.equal(status,502);assert.ok(!JSON.stringify(data).includes('TOKEN_PRUEBA'));ok('TMDB simulado: manejo de error sin filtrar token');
+ global.fetch=original;delete process.env.TMDB_READ_TOKEN;console.log('TOTAL',count);
+})().catch(e=>{console.error(e);process.exitCode=1});

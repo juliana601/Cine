@@ -1,0 +1,2 @@
+# Transiciones de páginas
+Mantener estado de selección y destino semántico; preferir rutas Next.js y enlaces reales para fichas. Transición compartida: capturar rectángulo de origen, animar overlay hacia destino, retirar overlay al completar; opcional View Transitions si compatible y probado. No prometer API experimental sin verificar versiones. Garantizar atrás/adelante, enlace directo, foco, cancelación y carga fallida. Evitar bloquear ruta por una animación. La ficha debe funcionar sin WebGL.

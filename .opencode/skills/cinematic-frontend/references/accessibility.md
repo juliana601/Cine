@@ -1,0 +1,2 @@
+# Accesibilidad
+Mantener contenido y controles DOM operables sin Canvas; usar headings, enlaces, botones, nombres accesibles, foco visible, contraste y teclado. Ofrecer saltar intro y modo movimiento reducido; evitar flashes y audio automático. En reduced motion usar transición corta o acceso directo, no obligar recorrido cámara. Soportar touch, zoom y viewport pequeño. Si WebGL falla, ofrecer catálogo funcional. Probar tabulación, Escape, foco tras transición y scroll natural. No confundir fallback con diseño principal.

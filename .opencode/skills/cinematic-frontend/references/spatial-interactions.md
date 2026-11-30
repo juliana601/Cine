@@ -1,0 +1,2 @@
+# Interacciones espaciales
+R3F pointer events/raycasting para elegir objetos; distinguir click de drag mediante umbral de desplazamiento, capturar puntero y liberar al cancelar. Arrastre controla galería con límites e inercia amortiguada; no competir con scroll vertical. Hover cambia escala o luz de forma moderada; seleccionar enfoca póster y permite abrir ficha. Añadir navegación DOM equivalente por teclado y tacto, etiquetas accesibles y foco visible. Probar interacción con overlays y no activar selección accidental al arrastrar.

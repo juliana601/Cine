@@ -1,0 +1,124 @@
+.curtain-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  background: var(--color-black);
+  --inset: clamp(1.25rem, 4vw, 5rem);
+}
+
+.experience-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.stage-heading, .curtain-hint, .stage-note {
+  position: absolute;
+  font-family: var(--font-body);
+  font-size: clamp(0.68rem, 0.8vw, 0.83rem);
+  font-weight: 500;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+
+.stage-heading {
+  inset: var(--inset) var(--inset) auto;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.scene-number {
+  font: 400 1.6rem/1 var(--font-heading);
+  color: var(--color-aged-gold);
+  padding-right: 1rem;
+  border-right: 1px solid currentColor;
+}
+
+.stage-index { margin-left: auto; }
+
+.curtain-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  margin: 0;
+  color: var(--color-red);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: min(19.8vw, 49svh);
+  font-variation-settings: "opsz" 18;
+  letter-spacing: -0.075em;
+  line-height: 1;
+  padding-right: 0.075em;
+}
+
+.curtain-hint, .curtain-static {
+  position: absolute;
+  bottom: max(var(--inset), env(safe-area-inset-bottom));
+  left: var(--inset);
+  right: var(--inset);
+  margin: 0;
+}
+
+.curtain-hint { display: flex; align-items: center; gap: 0.9rem; }
+.curtain-hint span { font-size: 1.35rem; color: var(--color-aged-gold); }
+.curtain-static { font-size: 0.9rem; }
+.stage-note {
+  top: 53%;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  opacity: 0;
+}
+
+.stage-note::before {
+  content: "";
+  display: block;
+  margin: 0 auto 1rem;
+  width: 2.5rem;
+  border-top: 1px solid var(--color-aged-gold);
+}
+
+.skip-intro {
+  position: absolute;
+  left: var(--inset);
+  top: 5rem;
+  transform: translateX(-200%);
+  padding: 0.75rem 1rem;
+  font: inherit;
+  background: var(--color-black);
+  color: var(--color-warm-white);
+}
+.skip-intro:focus-visible { transform: none; outline: 2px solid var(--color-aged-gold); }
+
+@media (max-width: 35rem) {
+  .curtain-title { font-size: min(18.7vw, 49svh); }
+  .stage-heading { gap: 0.6rem; letter-spacing: 0.1em; }
+  .scene-number { padding-right: 0.6rem; }
+  .curtain-hint { bottom: 2rem; }
+}
+/* El Canvas recibe eventos sólo al alcanzar la exposición; el desplazamiento vertical sigue siendo nativo. */
+.gallery-active { touch-action: pan-y; }
+.gallery-active .experience-canvas {pointer-events:auto; cursor:grab; touch-action:pan-y;}
+.gallery-active .experience-canvas:active {cursor:grabbing;}
+.cinema-caption,.gallery-controls {position:absolute;left:var(--inset);right:var(--inset);bottom:var(--inset);opacity:0;visibility:hidden;pointer-events:none;}
+.cinema-caption span,.gallery-kicker {font:500 .7rem var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--color-aged-gold);}
+.cinema-caption p {font:500 clamp(2rem,6vw,5rem)/1 var(--font-heading);margin:.4rem 0 0;}
+.gallery-controls {text-align:center;bottom:clamp(1rem,3.2vh,2.5rem);pointer-events:auto;}
+.gallery-controls button,.curtain-static button {background:#090909c9;color:var(--color-warm-white);border:1px solid #b99a6570;font:600 .75rem var(--font-body);padding:.65rem .85rem;cursor:pointer;}
+.gallery-controls button:hover,.curtain-static button:hover {border-color:var(--color-aged-gold);background:var(--color-burgundy);}
+.gallery-bar {display:flex;align-items:center;justify-content:center;gap:clamp(.5rem,3vw,3rem);margin:.4rem 0;}
+.gallery-bar>button {font-size:1.2rem;border-radius:50%;width:2.4rem;height:2.4rem;padding:0;flex:none;}
+.gallery-current p {margin:0;font:500 clamp(1.4rem,3.8vw,3.6rem)/1.05 var(--font-heading);}
+.gallery-current span,.gallery-controls small {display:block;color:var(--color-aged-gold);font-size:.68rem;letter-spacing:.12em;margin:.2rem;}
+.gallery-actions {display:flex;justify-content:center;flex-wrap:wrap;gap:.4rem;}
+.stage-heading {z-index:2;pointer-events:none;}
+.curtain-static button {margin-top:.6rem;}
+@media(max-width:35rem){.gallery-kicker{font-size:.62rem}.gallery-controls small{letter-spacing:.02em}.gallery-current p{font-size:1.4rem}.gallery-controls button{font-size:.68rem}}

@@ -1,0 +1,2 @@
+# Shaders GLSL
+Usar solo si una transición requiere deformación, máscara, disolución o mezcla que CSS no resuelva bien. Prototipar shader mínimo con uniforms uProgress, uTime, uResolution y texturas pertinentes; controlar aspect ratio/cover de UV, limitar muestras y evitar bucles costosos. Conectar progreso a timeline, no a reloj libre si es una transición scroll. Probar compilación GLSL, extremos 0/1 y reversibilidad. Documentar color management y fallback simple sin bloquear navegación. No copiar shaders de terceros sin revisar licencia.

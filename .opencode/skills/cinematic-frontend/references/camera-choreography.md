@@ -1,0 +1,2 @@
+# Coreografía de cámara
+Define posiciones, objetivos, FOV y límites por escena en coordenadas consistentes. Usa interpolación de posición y orientación (quaternion/slerp cuando corresponda); evita atravesar objetos salvo portal deliberado. La cámara debe tener una sola autoridad de control: progreso scroll, con offset de cursor acotado y amortiguado. Mantén trayectoria reversible, continuidad en fronteras y horizonte estable. Prototipa con geometrías simples, valida composición y luego materiales. Prueba inicio, 25%, 50%, 75%, final y regreso.

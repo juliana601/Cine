@@ -1,0 +1,2 @@
+# Motion design
+Define qué cambia, por qué, desde/hasta, duración o tramo scroll, easing y estado final. Tipografía cinética: separar palabras o letras en spans visuales preservando nombre accesible; animar transform y opacity, mantener contraste y legibilidad. Evita reflows por frame. Coordina transiciones con continuidad espacial; no agregar movimiento perpetuo sin motivo. Hover debe tener equivalente focus/touch. Respeta prefers-reduced-motion.
