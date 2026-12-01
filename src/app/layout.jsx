@@ -3,6 +3,7 @@ import "./globals.css";
 import "../catalog/catalog.css";
 import TransitionProvider from "../catalog/TransitionProvider";
 import CinematicMenu from "../catalog/CinematicMenu";
+import PersistentCatalog from "../catalog/PersistentCatalog";
 
 const bodoniModa = localFont({
   src: "./fonts/bodoni-moda/bodoni-moda-latin-standard-normal.woff2",
@@ -22,13 +23,12 @@ const manrope = localFont({
 export const metadata = {
   title: "VELVET",
   applicationName: "VELVET",
-  icons: "/icon.svg",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="es" className={`${bodoniModa.variable} ${manrope.variable}`}>
-      <body><TransitionProvider><CinematicMenu/>{children}</TransitionProvider></body>
+      <body><TransitionProvider><CinematicMenu/><PersistentCatalog>{children}</PersistentCatalog></TransitionProvider></body>
     </html>
   );
 }

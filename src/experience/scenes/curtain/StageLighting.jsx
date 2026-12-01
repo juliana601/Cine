@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Object3D } from "three";
 
 export default function StageLighting({ motion }) {
-  const halfWidth = useThree(({ size }) => 3.35 * size.width / size.height);
+  const halfWidth = useThree(({ size }) => 3.35 * Math.max(1,size.width) / Math.max(1,size.height));
   const aim = useMemo(() => new Object3D(), []);
   const backLight = useRef(null);
   const floorLight = useRef(null);

@@ -27,7 +27,7 @@ export function useVelvetMaterial() {
     });
     return [material, textures];
   }, [originals]);
-  const aspect = useThree(({ size }) => size.width / size.height);
+  const aspect = useThree(({ size }) => Math.max(1,size.width) / Math.max(1,size.height));
   useEffect(() => {
     for (const texture of textures) texture.repeat.set(4.8 * aspect, 10);
   }, [textures, aspect]);

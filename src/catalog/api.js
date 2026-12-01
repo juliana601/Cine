@@ -75,3 +75,29 @@ export function loadGalleryForVisit() {
 
   return galleryRequest;
 }
+
+// Una selección por género durante la visita; se renueva al recargar.
+const moodCache = new Map();
+export async function loadMoodForVisit(genre, signal) {
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  if (moodCache.has(genre)) return moodCache.get(genre);
+  const first = await requestMovies({mode:'discover', genre, page:1}, signal);
+  let pool = [...(first.results || [])];
+  const total = Math.min(first.total_pages || 1, 10);
+  if (total > 1) {
+    const page = 2 + Math.floor(Math.random() * (total - 1));
+    try {
+      const extra = await requestMovies({mode:'discover', genre, page}, signal);
+      pool.push(...(extra.results || []));
+    } catch (error) { if (signal?.aborted) throw error; }
+  }
+  const unique = [...new Map(pool.filter(movie=>movie.poster_path).map(movie=>[movie.id,movie])).values()];
+  for(let i=unique.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [unique[i],unique[j]]=[unique[j],unique[i]];
+  }
+  if(signal?.aborted) throw new DOMException('Aborted','AbortError');
+  const results=unique.slice(0,6);
+  if(results.length) moodCache.set(genre,results);
+  return results;
+}

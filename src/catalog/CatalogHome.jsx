@@ -1,27 +1,27 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import CurtainExperience from '../experience/CurtainExperience';
-import {requestMovies, loadGalleryForVisit} from './api';
-import {previewMovies,genres as defaultGenres,moods,posterUrl} from './preview';
+import {requestMovies, loadGalleryForVisit, loadMoodForVisit} from './api';
+import {previewMovies,genres as defaultGenres,moods} from './preview';
 import PosterCard,{Cover} from './PosterCard';
 import {useFavorites} from './useFavorites';
 import {useCinematicNavigation} from './TransitionProvider';
-export default function CatalogHome(){
- const navigate=useCinematicNavigation(); const [gallery,setGallery]=useState(previewMovies),[source,setSource]=useState('preview'),[galleryError,setGalleryError]=useState('');
+export default function CatalogHome({active=true}){
+ const navigate=useCinematicNavigation(); const [gallery,setGallery]=useState([]),[source,setSource]=useState('preview'),[galleryError,setGalleryError]=useState('');
  const [movies,setMovies]=useState(previewMovies),[genres,setGenres]=useState(defaultGenres),[mode,setMode]=useState('popular'),[q,setQ]=useState(''),[genre,setGenre]=useState(''),[year,setYear]=useState(''),[rating,setRating]=useState(''),[page,setPage]=useState(1),[pages,setPages]=useState(1),[loading,setLoading]=useState(true),[error,setError]=useState('');
- const [mood,setMood]=useState(null),[moodMovies,setMoodMovies]=useState([]),[moodLoading,setMoodLoading]=useState(false),[moodError,setMoodError]=useState('');
+ const [mood,setMood]=useState(moods[0] || null),[moodMovies,setMoodMovies]=useState([]),[moodLoading,setMoodLoading]=useState(false),[moodError,setMoodError]=useState('');
  const [random,setRandom]=useState(null),[randomBusy,setRandomBusy]=useState(false),[randomError,setRandomError]=useState('');const {favorites,toggle,storageError}=useFavorites();
  const [retry,setRetry]=useState(0);
- useEffect(()=>{const abort=new AbortController();loadGalleryForVisit().then(data=>{if(data.results?.length)setGallery(data.results);setSource(data.source);setGalleryError('');}).catch(e=>{if(e.name!=='AbortError')setGalleryError(e.message);});requestMovies({mode:'genres'},abort.signal).then(data=>{if(data.genres?.length)setGenres(data.genres);}).catch(()=>{});return()=>abort.abort();},[retry]);
+ useEffect(()=>{const abort=new AbortController();loadGalleryForVisit().then(data=>{setGallery(data.results?.length?data.results:previewMovies);setSource(data.source);setGalleryError('');}).catch(e=>{if(e.name!=='AbortError'){setGallery(previewMovies);setGalleryError(e.message);}});requestMovies({mode:'genres'},abort.signal).then(data=>{if(data.genres?.length)setGenres(data.genres);}).catch(()=>{});return()=>abort.abort();},[retry]);
  useEffect(()=>{const abort=new AbortController();setLoading(true);setError('');const timer=setTimeout(()=>{requestMovies({mode:q.trim()?'search':mode,q,genre,year,rating,page},abort.signal).then(data=>{if(abort.signal.aborted)return;setMovies(data.results||[]);setPages(data.total_pages||1);setSource(data.source);setLoading(false);}).catch(e=>{if(!abort.signal.aborted){setError(e.message);setLoading(false);}});},q?280:0);return()=>{clearTimeout(timer);abort.abort();};},[mode,q,genre,year,rating,page,retry]);
- useEffect(()=>{if(!mood)return;const abort=new AbortController();setMoodLoading(true);setMoodError('');requestMovies({mode:'discover',genre:mood.genre},abort.signal).then(d=>{if(!abort.signal.aborted){setMoodMovies(d.results?.slice(0,6)||[]);setMoodLoading(false);}}).catch(e=>{if(!abort.signal.aborted){setMoodError(e.message);setMoodLoading(false);}});return()=>abort.abort();},[mood,retry]);
+ useEffect(()=>{if(!mood)return;const abort=new AbortController();setMoodLoading(true);setMoodError('');loadMoodForVisit(mood.genre,abort.signal).then(results=>{if(!abort.signal.aborted){setMoodMovies(results);setMoodLoading(false);}}).catch(e=>{if(!abort.signal.aborted){setMoodError(e.message);setMoodLoading(false);}});return()=>abort.abort();},[mood,retry]);
  const open=useCallback(movie=>navigate?.(`/pelicula/${movie.id}`,movie),[navigate]);
  const isFavorite=id=>favorites.some(m=>m.id===id);
  const renderFilms=list=><div className="film-grid">{list.map((movie,i)=><PosterCard key={movie.id} movie={movie} index={i} favorite={isFavorite(movie.id)} onToggle={toggle}/>)}</div>;
  function update(set,value){set(value);setPage(1);}
  async function surprise(){setRandomBusy(true);setRandomError('');try{const data=await requestMovies({mode:'random'});if(!data.results?.length)throw new Error('No encontramos una película. Inténtalo otra vez.');setRandom(data.results[0]);}catch(e){setRandomError(e.message);}finally{setRandomBusy(false);}}
  return <main>
-  <CurtainExperience movies={gallery} onOpen={open}/>
+  <CurtainExperience active={active} movies={gallery} onOpen={open}/>
   <section id="explorar" className="catalog-section explore-section" tabIndex={-1}>
    <div className="editorial-top"><span>VELVET</span><span>ARCHIVO / UNIVERSO CINEMATOGRÁFICO</span><span>01—05</span></div>
    <div className="section-heading"><div><p className="eyebrow"><i/> 01 / La colección</p><h2>Descubre<br/><em>el cine.</em></h2></div><p>Clásicos, nuevas historias y miradas distintas. Encuentra tu próxima película.</p></div>
@@ -32,9 +32,23 @@ export default function CatalogHome(){
    {error?<div role="alert" className="empty-state"><p>{error}</p><button className="ticket-button" onClick={()=>setRetry(r=>r+1)}>Reintentar</button></div>:<div aria-busy={loading}><p className="results-line" aria-live="polite">{loading?'Buscando películas…':`${movies.length} películas · Página ${page}`}</p>{loading?<div className="film-grid skeleton-grid">{Array.from({length:8},(_,i)=><div className="skeleton" key={i}/>)}</div>:movies.length?renderFilms(movies):<div className="empty-state"><p>{source==='preview'&&(mode==='upcoming'||rating)?'Activa TMDB para consultar estrenos y valoraciones reales.':'No encontramos películas con estos criterios.'}</p></div>}</div>}
    {pages>1&&<div className="pagination"><button disabled={page<=1||loading} onClick={()=>setPage(p=>p-1)}>← Anterior</button><span>{page} / {pages}</span><button disabled={page>=pages||loading} onClick={()=>setPage(p=>p+1)}>Siguiente →</button></div>}
   </section>
-  <section id="emociones" tabIndex={-1} className="catalog-section mood-section" style={{'--mood':mood?.color||'#301017'}}><div className="mood-atmosphere" aria-hidden="true"/><p className="eyebrow"><i/> 02 / Descubre por emociones</p><h2>¿Qué quieres<br/><em>sentir hoy?</em></h2><p className="section-intro">Cada historia nos lleva a un lugar diferente. Elige una emoción y descubre películas relacionadas.</p><div className="mood-grid">{moods.map((item,i)=><button type="button" key={item.name} className={item===mood?'mood-card chosen':'mood-card'} style={{'--accent':item.color}} aria-pressed={item===mood} onClick={()=>setMood(item)}><span>0{i+1} /</span><strong>{item.name}</strong><small>{item.line}</small><b aria-hidden="true">↗</b></button>)}</div>{mood&&<div className="mood-results" aria-live="polite"><p className="eyebrow">Selección por género asociado a {mood.name.toLowerCase()}</p>{moodLoading?<p>Cargando historias…</p>:moodError?<p role="alert">{moodError}</p>:moodMovies.length?renderFilms(moodMovies):<p>No hay coincidencias en la vista previa.</p>}</div>}</section>
+
+<section id="emociones" tabIndex={-1} className="catalog-section mood-section mood-refined" style={{'--mood':mood?.color||'#62111D'}}>
+   <header className="mood-heading"><h2>¿Qué quieres sentir hoy?</h2><p>Hay una historia para cada emoción.</p></header>
+   <div className="mood-refined-grid">
+    {moods.map((item,i)=><button type="button" key={item.name} className={`mood-tile ${item===mood?'chosen':''}`} style={{'--accent':item.color}} aria-pressed={item===mood} onClick={()=>{if(item!==mood){setMoodMovies([]);setMoodLoading(true);setMood(item);}}}>
+      <div className={`mood-symbol symbol-${i}`} aria-hidden="true"><span/><span/><span/></div>
+      <div className="mood-tile-content"><strong>{item.name}</strong><small>{item.line}</small></div>
+      <span className="mood-arrow" aria-hidden="true">↗</span>
+    </button>)}
+   </div>
+   {mood&&<div className="mood-results" aria-busy={moodLoading}>
+    <p className="eyebrow">Películas para {mood.name.toLowerCase()}</p>
+    {moodLoading?<p role="status">Cargando historias…</p>:moodError?<p role="alert">{moodError} <button className="ticket-button" onClick={()=>setRetry(r=>r+1)}>Reintentar</button></p>:moodMovies.length?renderFilms(moodMovies):<p>No encontramos películas para esta emoción.</p>}
+   </div>}
+  </section>
   <section id="sorprendeme" className="catalog-section random-section" tabIndex={-1}><div><p className="eyebrow"><i/> 03 / Deja que el cine elija</p><h2>El azar<br/><em>también es arte.</em></h2><p className="section-intro">Una película que quizá no habrías buscado. Una historia por descubrir.</p><button className="ticket-button primary" onClick={surprise} disabled={randomBusy}>{randomBusy?'Revelando…':'Sorpréndeme'} <span aria-hidden="true">↗</span></button>{randomError&&<p role="alert">{randomError}</p>}</div><div className="random-reveal" aria-live="polite">{random?<div className="random-film" key={random.id}><Cover movie={random}/><div><h3>{random.title}</h3><button className="ticket-button" onClick={()=>open(random)}>Ver película ↗</button></div></div>:<div className="reel" aria-hidden="true"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="104" fill="none" stroke="currentColor" strokeWidth=".7"/><circle cx="110" cy="110" r="92" fill="none" stroke="currentColor" strokeWidth="2"/>{[0,60,120,180,240,300].map(a=><circle key={a} cx="110" cy="53" r="21" transform={`rotate(${a} 110 110)`} fill="none" stroke="currentColor" strokeWidth="1.4"/>)}<circle cx="110" cy="110" r="12" fill="none" stroke="currentColor"/></svg></div>}</div></section>
   <section id="favoritos" className="catalog-section favorites-section" tabIndex={-1}><p className="eyebrow"><i/> 04 / Tu archivo personal</p><div className="section-heading"><h2>Tus <em>favoritos.</em></h2><p>{favorites.length} películas guardadas en este navegador.</p></div>{storageError&&<p role="alert">El navegador no permitió guardar los favoritos.</p>}{favorites.length?renderFilms(favorites):<div className="empty-state"><span aria-hidden="true">♡</span><p>Tu colección aún está vacía. Guarda las películas que quieras volver a encontrar.</p><a className="ticket-button" href="#explorar">Explorar películas ↗</a></div>}</section>
-  <footer className="velvet-footer"><div><span>VELVET</span><p>Catálogo cinematográfico · Créditos</p></div><div>{<a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer"><img className="tmdb-logo" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database (TMDB)" onError={e=>{e.currentTarget.style.display='none';}}/>The Movie Database</a>}<p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><small>Los favoritos permanecen en tu navegador. Las películas completas no se reproducen en VELVET.</small></div><a href="#inicio">Volver al inicio ↑</a></footer>
+  <footer className="velvet-footer"><div><span>VELVET</span><p>Catálogo cinematográfico · Créditos</p></div><div>{<a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer"><img className="tmdb-logo" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database (TMDB)" onError={e=>{e.currentTarget.style.display='none';}}/>The Movie Database</a>}<p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><small>Los favoritos permanecen en tu navegador. Las películas completas no se reproducen en VELVET.</small></div><a href="#inicio" onClick={e=>{e.preventDefault();window.dispatchEvent(new CustomEvent('velvet-section',{detail:'inicio'}));}}>Volver al inicio ↑</a></footer>
  </main>;
 }

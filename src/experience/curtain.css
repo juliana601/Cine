@@ -122,3 +122,7 @@
 .stage-heading {z-index:2;pointer-events:none;}
 .curtain-static button {margin-top:.6rem;}
 @media(max-width:35rem){.gallery-kicker{font-size:.62rem}.gallery-controls small{letter-spacing:.02em}.gallery-current p{font-size:1.4rem}.gallery-controls button{font-size:.68rem}}
+
+/* El catálogo permanece montado al navegar a una ficha. Mantener dimensiones evita reconfigurar el Canvas. */
+.catalog-route-hidden{position:fixed;inset:0;overflow:hidden;visibility:hidden;pointer-events:none;}
+.stage-recovery{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#090909d9;color:#F3ECDD;font-size:.9rem;pointer-events:none;}

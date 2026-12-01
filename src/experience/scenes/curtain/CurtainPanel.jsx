@@ -4,10 +4,10 @@ import { createCurtainGeometry } from "./curtainGeometry";
 
 export default function CurtainPanel({ side, motion, material }) {
   const mesh = useRef(null);
-  const narrow = useThree(({ size }) => size.width < size.height);
+  const narrow = useThree(({ size }) => size.width < Math.max(1,size.height));
   const geometry = useMemo(() => createCurtainGeometry(side, narrow), [side, narrow]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  const width = useThree(({ size }) => 3.35 * size.width / size.height);
+  const width = useThree(({ size }) => 3.35 * Math.max(1,size.width) / Math.max(1,size.height));
   useFrame(({ clock }) => {
     if ((motion.current.journey || 0) > .28 || !mesh.current) return;
     const p = motion.current.open;

@@ -1,0 +1,29 @@
+/* Keep the original VELVET palette and readable text; only the light changes. */
+@property --movie-ambient {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8b3644;
+}
+.detail-page.detail-atmospheric {
+  transition: --movie-ambient 1.2s ease;
+  background: radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--movie-ambient) 11%, #090909), #090909 68%);
+}
+.detail-atmospheric .detail-ambient-halo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 20% 45%, color-mix(in srgb, var(--movie-ambient) 24%, transparent), transparent 64%),
+              linear-gradient(0deg, #090909, transparent 28%);
+}
+.detail-atmospheric .detail-content > .movie-cover {
+  box-shadow: 0 25px 60px #0009, 0 0 70px color-mix(in srgb, var(--movie-ambient) 28%, transparent);
+}
+.detail-atmospheric .detail-backdrop {
+  animation: velvet-backdrop-in .9s ease both;
+}
+@keyframes velvet-backdrop-in { from {opacity: 0;} to {opacity: .7;} }
+@media (prefers-reduced-motion: reduce) {
+  .detail-page.detail-atmospheric {transition: none;}
+  .detail-atmospheric .detail-backdrop {animation: none;}
+}
