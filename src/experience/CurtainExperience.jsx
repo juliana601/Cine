@@ -25,6 +25,27 @@ export default function CurtainExperience({movies,onOpen}){
  function down(e){if(scene!==2||!movies.length||e.target.closest('button,a,input'))return;drag.current={x:e.clientX,y:e.clientY,start:motion.current.galleryTarget,id:e.pointerId,active:false};motion.current.dragMoved=false;}
  function move(e){const d=drag.current;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.active&&Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>10){drag.current=null;return;}if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){d.active=true;motion.current.dragMoved=true;stage.current.setPointerCapture?.(e.pointerId);}if(d.active)motion.current.galleryTarget=d.start-dx/180;}
  function up(e){const d=drag.current;if(!d)return;if(d.active){motion.current.galleryTarget=Math.round(motion.current.galleryTarget);setIndex(wrap(motion.current.galleryTarget,movies.length));if(stage.current.hasPointerCapture?.(e.pointerId))stage.current.releasePointerCapture(e.pointerId);}drag.current=null;}
+ // La rueda vertical pertenece al recorrido de la página, no al Canvas.
+ useEffect(()=>{
+  if(!interactive)return;
+  const node=stage.current;
+  function wheel(e){
+   if(!motion.current.galleryInteractive||e.ctrlKey||e.shiftKey||!e.cancelable||e.defaultPrevented||Math.abs(e.deltaY)<=Math.abs(e.deltaX)||!e.target.closest('.experience-canvas'))return;
+   e.preventDefault();
+   const unit=e.deltaMode===1?16:e.deltaMode===2?window.innerHeight:1;
+   window.scrollBy({top:e.deltaY*unit,behavior:'instant'});
+  }
+  node.addEventListener('wheel',wheel,{passive:false,capture:true});
+  return()=>node.removeEventListener('wheel',wheel,true);
+ },[interactive]);
+ function returnToCurtain(){
+  if(drag.current&&stage.current.hasPointerCapture?.(drag.current.id))stage.current.releasePointerCapture(drag.current.id);
+  drag.current=null;motion.current.dragMoved=false;
+  window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search+'#inicio');
+  stage.current?.focus({preventScroll:true});
+  window.scrollTo({top:Math.max(0,trigger.current?.start||0),behavior:'instant'});
+  trigger.current?.update();
+ }
  const current=movies[index]||movies[0];
  return <section id="inicio" tabIndex={-1} ref={stage} className={`curtain-stage ${scene===2?'gallery-active':''}`} aria-label="Experiencia cinematográfica VELVET" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
   {mode==='interactive'&&<CurtainStage motion={motion} onReady={onReady} onFailure={onFailure} movies={movies} onSelect={choose}/>}
@@ -37,7 +58,7 @@ export default function CurtainExperience({movies,onOpen}){
    <div className="gallery-controls" inert={scene!==2} aria-hidden={scene!==2}>
     <span className="gallery-kicker">III / Galería cinematográfica</span>
     <div className="gallery-bar"><button aria-label="Película anterior" onClick={()=>change(-1)}>←</button><div className="gallery-current"><p>{current?.title||'Selección cinematográfica'}</p><span>{current?`${String(index+1).padStart(2,'0')} / ${String(movies.length).padStart(2,'0')}`:''}</span></div><button aria-label="Siguiente película" onClick={()=>change(1)}>→</button></div>
-    <div className="gallery-actions">{current&&<button className="hero-detail" onClick={()=>onOpen(current)}>Descubrir película ↗</button>}<button onClick={skip}>Explorar catálogo ↓</button></div><small>Arrastra horizontalmente o utiliza las flechas.</small>
+    <div className="gallery-actions">{current&&<button className="hero-detail" onClick={()=>onOpen(current)}>Descubrir película ↗</button>}<button onClick={skip}>Explorar catálogo ↓</button><button onClick={returnToCurtain}>Volver al telón ↑</button></div><small>Arrastra horizontalmente o utiliza las flechas. Sube para regresar al cine.</small>
    </div>
   </>:<div className="curtain-static"><p>Un telón da paso al universo cinematográfico de VELVET.</p><button onClick={skip}>Explorar catálogo ↓</button></div>}
  </section>;

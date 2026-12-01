@@ -24,7 +24,7 @@ export default function ExperienceCanvas({ children, onReady, onFailure }) {
     <div className="experience-canvas" aria-hidden="true">
       <RenderBoundary onFailure={onFailure}>
         <Canvas camera={{ position: [0, 0, 10], fov: 36, near: 0.1, far: 60 }}
-          shadows={{ type: PCFShadowMap }} dpr={[1, 1.5]} gl={{ alpha: false, antialias: true }} style={{touchAction:"pan-y"}}>
+          shadows={{ type: PCFShadowMap }} dpr={[1, 1.5]} gl={{ alpha: false, antialias: true }} style={{touchAction:"pan-y",overflow:"clip"}}>
           {children}
           <RendererStatus onReady={onReady} onFailure={onFailure} />
         </Canvas>

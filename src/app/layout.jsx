@@ -22,7 +22,7 @@ const manrope = localFont({
 export const metadata = {
   title: "VELVET",
   applicationName: "VELVET",
-  icons: { icon: "data:," },
+  icons: "/icon.svg",
 };
 
 export default function RootLayout({ children }) {
