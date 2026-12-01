@@ -34,12 +34,95 @@ export async function GET(req){
    let videos=m.videos?.results||[]; if(!videos.some(v=>v.site==='YouTube'&&v.type==='Trailer')){try{videos=(await tmdb(`movie/${id}/videos`,{language:'en-US'})).results||[];}catch{}}
    return NextResponse.json({source:'tmdb',movie:{...safe(m),runtime:m.runtime,director,cast:m.credits?.cast?.slice(0,12).map(p=>({name:p.name,character:p.character,profile_path:p.profile_path})),videos:videos.filter(v=>v.site==='YouTube'&&['Trailer','Teaser'].includes(v.type)&&/^[\w-]{11}$/.test(v.key)),recommendations:(m.recommendations?.results||[]).filter(v=>!v.adult).map(safe)}});
   }
-  if(mode==='gallery'){
-   const results=await Promise.allSettled(previewMovies.map(m=>tmdb(`movie/${m.id}`)));
-   const movies=results.filter(r=>r.status==='fulfilled'&&!r.value.adult).map(r=>safe(r.value));
-   if(!movies.length)throw new Error('No se pudo cargar la selección');
-   return NextResponse.json({source:'tmdb',results:movies,page:1,total_pages:1});
-  }
+  
+     if (mode === 'gallery') {
+         const shuffle = (items) => {
+             const array = [...items];
+
+             for (let i = array.length - 1; i > 0; i--) {
+                 const j = Math.floor(Math.random() * (i + 1));
+                 [array[i], array[j]] = [array[j], array[i]];
+             }
+
+             return array;
+         };
+
+         const responses = await Promise.allSettled([
+             tmdb('trending/movie/week', {
+                 page: 1
+             }),
+
+             tmdb('discover/movie', {
+                 'primary_release_date.lte': '2000-12-31',
+                 'vote_average.gte': 7,
+                 'vote_count.gte': 500,
+                 sort_by: 'popularity.desc',
+                 include_adult: false,
+                 page: Math.floor(Math.random() * 3) + 1
+             }),
+
+             tmdb('discover/movie', {
+                 'vote_average.gte': 6.5,
+                 'vote_count.gte': 200,
+                 sort_by: 'popularity.desc',
+                 include_adult: false,
+                 page: Math.floor(Math.random() * 10) + 1
+             })
+         ]);
+
+         const pools = responses.map(response =>
+             response.status === 'fulfilled'
+                 ? shuffle(
+                     (response.value.results || [])
+                         .filter(movie => !movie.adult && movie.poster_path)
+                         .map(safe)
+                 )
+                 : []
+         );
+
+         const selected = [];
+         const usedIds = new Set();
+
+         function addMovies(pool, amount) {
+             let added = 0;
+
+             for (const movie of pool) {
+                 if (added >= amount || selected.length >= 9) break;
+
+                 if (!usedIds.has(movie.id) && movie.poster_path) {
+                     selected.push(movie);
+                     usedIds.add(movie.id);
+                     added++;
+                 }
+             }
+         }
+
+         // Tres películas de cada categoría.
+         pools.forEach(pool => addMovies(pool, 3));
+
+         // Completar la galería si alguna categoría falla.
+         addMovies(shuffle(pools.flat()), 9 - selected.length);
+
+         const hasRealData = selected.length > 0;
+
+         // Películas originales como respaldo.
+         addMovies(shuffle(previewMovies), 9 - selected.length);
+
+         return NextResponse.json(
+             {
+                 source: hasRealData ? 'tmdb' : 'preview',
+                 results: shuffle(selected),
+                 page: 1,
+                 total_pages: 1
+             },
+             {
+                 headers: {
+                     'Cache-Control': 'no-store'
+                 }
+             }
+         );
+     }
+
   const filters={with_genres:genre,primary_release_year:year,'vote_average.gte':rating||null,'vote_count.gte':rating?20:null,include_adult:false,include_video:false,sort_by:'popularity.desc',page};
   let data;
   if(mode==='random'){

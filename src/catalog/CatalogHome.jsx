@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import CurtainExperience from '../experience/CurtainExperience';
-import {requestMovies} from './api';
+import {requestMovies, loadGalleryForVisit} from './api';
 import {previewMovies,genres as defaultGenres,moods,posterUrl} from './preview';
 import PosterCard,{Cover} from './PosterCard';
 import {useFavorites} from './useFavorites';
@@ -12,7 +12,7 @@ export default function CatalogHome(){
  const [mood,setMood]=useState(null),[moodMovies,setMoodMovies]=useState([]),[moodLoading,setMoodLoading]=useState(false),[moodError,setMoodError]=useState('');
  const [random,setRandom]=useState(null),[randomBusy,setRandomBusy]=useState(false),[randomError,setRandomError]=useState('');const {favorites,toggle,storageError}=useFavorites();
  const [retry,setRetry]=useState(0);
- useEffect(()=>{const abort=new AbortController();requestMovies({mode:'gallery'},abort.signal).then(data=>{if(data.results?.length)setGallery(data.results);setSource(data.source);setGalleryError('');}).catch(e=>{if(e.name!=='AbortError')setGalleryError(e.message);});requestMovies({mode:'genres'},abort.signal).then(data=>{if(data.genres?.length)setGenres(data.genres);}).catch(()=>{});return()=>abort.abort();},[retry]);
+ useEffect(()=>{const abort=new AbortController();loadGalleryForVisit().then(data=>{if(data.results?.length)setGallery(data.results);setSource(data.source);setGalleryError('');}).catch(e=>{if(e.name!=='AbortError')setGalleryError(e.message);});requestMovies({mode:'genres'},abort.signal).then(data=>{if(data.genres?.length)setGenres(data.genres);}).catch(()=>{});return()=>abort.abort();},[retry]);
  useEffect(()=>{const abort=new AbortController();setLoading(true);setError('');const timer=setTimeout(()=>{requestMovies({mode:q.trim()?'search':mode,q,genre,year,rating,page},abort.signal).then(data=>{if(abort.signal.aborted)return;setMovies(data.results||[]);setPages(data.total_pages||1);setSource(data.source);setLoading(false);}).catch(e=>{if(!abort.signal.aborted){setError(e.message);setLoading(false);}});},q?280:0);return()=>{clearTimeout(timer);abort.abort();};},[mode,q,genre,year,rating,page,retry]);
  useEffect(()=>{if(!mood)return;const abort=new AbortController();setMoodLoading(true);setMoodError('');requestMovies({mode:'discover',genre:mood.genre},abort.signal).then(d=>{if(!abort.signal.aborted){setMoodMovies(d.results?.slice(0,6)||[]);setMoodLoading(false);}}).catch(e=>{if(!abort.signal.aborted){setMoodError(e.message);setMoodLoading(false);}});return()=>abort.abort();},[mood,retry]);
  const open=useCallback(movie=>navigate?.(`/pelicula/${movie.id}`,movie),[navigate]);
