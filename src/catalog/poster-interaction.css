@@ -21,3 +21,28 @@
 .random-section:has([data-preview-active=true])>div:first-child,.detail-hero:has([data-preview-active=true]) .detail-backdrop{filter:blur(4px) brightness(.65);transition:filter .35s}
 .random-film .movie-cover[data-preview-active=true],.detail-content>.movie-cover[data-preview-active=true]{transform:scale(1.045)}
 @media(prefers-reduced-motion:reduce){.movie-cover[data-preview-active=true] .cover-flip{transform:none}.movie-cover[data-preview-active=true] .cover-front{visibility:hidden}.movie-cover[data-preview-active=true] .cover-back{transform:none}.film-art:has([data-preview-active=true]),.movie-cover[data-preview-active=true]{transform:none}}
+.cover-back {
+  justify-content: center;
+  text-align: center;
+}
+
+.cover-back .cover-archive {
+  position: absolute;
+  top: 8%;
+  left: 0;
+  right: 0;
+}
+.detail-static-cover {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  cursor: default;
+  transform: none !important;
+}
+
+.detail-static-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

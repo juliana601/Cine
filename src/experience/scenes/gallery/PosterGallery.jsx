@@ -38,22 +38,82 @@ function wrapText(ctx, text, width, maxLines) {
  if(lines.length>maxLines){lines.length=maxLines;let last=lines[maxLines-1];while(last&&ctx.measureText(last+'…').width>width)last=last.slice(0,-1);lines[maxLines-1]=last+'…';}
  return lines;
 }
-function reverseTexture(movie){
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=768;
- const ctx=canvas.getContext('2d');ctx.scale(2/3,2/3);const gradient=ctx.createLinearGradient(0,0,768,1152);
- gradient.addColorStop(0,'#201317');gradient.addColorStop(.5,'#100d10');gradient.addColorStop(1,'#090909');ctx.fillStyle=gradient;ctx.fillRect(0,0,768,1152);
- ctx.strokeStyle='#b99a65';ctx.lineWidth=2;ctx.strokeRect(30,30,708,1092);
- ctx.textAlign='center';ctx.fillStyle='#b99a65';ctx.font='26px Arial';ctx.fillText('V E L V E T   /   A R C H I V O',384,105);
- ctx.fillStyle='#f3ecdd';ctx.font='58px Georgia';wrapText(ctx,movie.title||'Película',636,3).forEach((line,i)=>ctx.fillText(line,384,190+i*64,636));
- ctx.fillStyle='#b99a65';ctx.font='32px Arial';const year=String(movie.release_date||'').slice(0,4);const rating=Number(movie.vote_average);
- ctx.fillText([year,Number.isFinite(rating)&&rating>0?`★ ${rating.toFixed(1)} / 10`:''].filter(Boolean).join('  ·  '),384,403,636);
- ctx.font='31px Arial';const labels=(movie.genre_ids||[]).map(id=>genres.find(g=>g.id===id)?.name).filter(Boolean);
- wrapText(ctx,labels.join(' · ')||'Género no disponible',636,3).forEach((line,i)=>ctx.fillText(line,384,463+i*39,636));
- ctx.beginPath();ctx.moveTo(90,590);ctx.lineTo(678,590);ctx.stroke();
- ctx.font='24px Arial';ctx.fillText('S I N O P S I S',384,650);
- let summary=(movie.overview||'Sinopsis no disponible.').trim();if(summary.length>155){const end=summary.lastIndexOf(' ',152);summary=summary.slice(0,end>75?end:152)+'…';}
- ctx.fillStyle='#f3ecdd';ctx.font='35px Arial';wrapText(ctx,summary,604,7).forEach((line,i)=>ctx.fillText(line,384,715+i*45,604));
- const t=new CanvasTexture(canvas);t.colorSpace=SRGBColorSpace;return t;
+function reverseTexture(movie) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 768;
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2/3, 2/3);
+
+  const gradient = ctx.createLinearGradient(0, 0, 768, 1152);
+  gradient.addColorStop(0, '#201317');
+  gradient.addColorStop(.5, '#100d10');
+  gradient.addColorStop(1, '#090909');
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 768, 1152);
+
+  ctx.strokeStyle = '#b99a65';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(30, 30, 708, 1092);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#b99a65';
+  ctx.font = '26px Arial';
+
+  ctx.fillText('V E L V E T   /   A R C H I V O', 384, 105);
+
+  ctx.fillStyle = '#f3ecdd';
+  ctx.font = '58px Georgia';
+
+  const titleLines = wrapText(
+    ctx, movie.title || 'Película', 636, 3
+  );
+
+  titleLines.forEach((line, i) =>
+    ctx.fillText(line, 384, 440 + i * 64, 636)
+  );
+
+  const metaY = 440 + titleLines.length * 64 + 35;
+
+  ctx.fillStyle = '#b99a65';
+  ctx.font = '32px Arial';
+
+  const year = String(movie.release_date || '').slice(0, 4);
+  const rating = Number(movie.vote_average);
+
+  ctx.fillText(
+    [
+      year,
+      Number.isFinite(rating) && rating > 0
+        ? `★ ${rating.toFixed(1)} / 10`
+        : ''
+    ].filter(Boolean).join('  ·  '),
+    384, metaY, 636
+  );
+
+  ctx.font = '31px Arial';
+
+  const labels = (movie.genre_ids || [])
+    .map(id => genres.find(g => g.id === id)?.name)
+    .filter(Boolean);
+
+  wrapText(
+    ctx, labels.join(' · ') || 'Género no disponible', 636, 3
+  ).forEach((line, i) =>
+    ctx.fillText(line, 384, metaY + 70 + i * 39, 636)
+  );
+
+  ctx.beginPath();
+  ctx.moveTo(290, 960);
+  ctx.lineTo(478, 960);
+  ctx.stroke();
+
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = SRGBColorSpace;
+
+  return t;
 }
 // Desenfoque de las imágenes secundarias sin un pase de postprocesado de pantalla completa.
 function blurredTexture(texture){
